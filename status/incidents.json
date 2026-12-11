@@ -1,0 +1,4 @@
+{
+  "_help": "Manual incident notes shown on the status page. Add an entry to 'notes' and merge to main; the next run publishes it. Fields: title, body (plain text), status (investigating|identified|monitoring|resolved|maintenance), components (ids from config.json, optional), start and end (ISO 8601 UTC; leave end out while ongoing).",
+  "notes": []
+}

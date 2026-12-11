@@ -1,0 +1,58 @@
+{
+  "title": "Concept Services Status",
+  "company": "Concept Services",
+  "siteUrl": "https://status.conceptservices.co",
+  "retentionDays": 90,
+  "rawRetentionHours": 48,
+  "timeoutMs": 10000,
+  "slowMs": 4000,
+  "groups": [
+    {
+      "name": "Production",
+      "components": [
+        {
+          "id": "bb-web",
+          "name": "Brand Builder",
+          "description": "bb.conceptservices.co",
+          "checks": [{ "url": "https://bb.conceptservices.co/", "expect": "html" }]
+        },
+        {
+          "id": "bb-api",
+          "name": "Brand Builder API",
+          "description": "Application server and database",
+          "checks": [
+            { "url": "https://bb.conceptservices.co/api/readyz", "expect": "json-ready" },
+            { "url": "https://bb.conceptservices.co/api/healthz", "expect": "json-ok", "fallback": true }
+          ]
+        },
+        {
+          "id": "admin",
+          "name": "Admin",
+          "description": "admin.conceptservices.co",
+          "checks": [
+            { "url": "https://admin.conceptservices.co/readyz", "expect": "json-ready" },
+            { "url": "https://admin.conceptservices.co/healthz", "expect": "json-ok", "fallback": true }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Staging",
+      "note": "Test environment. Outages here do not affect customers.",
+      "components": [
+        {
+          "id": "staging-bb",
+          "name": "Brand Builder (staging)",
+          "description": "staging-bb.conceptservices.co",
+          "checks": [{ "url": "https://staging-bb.conceptservices.co/api/healthz", "expect": "json-ok" }]
+        },
+        {
+          "id": "staging-admin",
+          "name": "Admin (staging)",
+          "description": "staging-admin.conceptservices.co",
+          "checks": [{ "url": "https://staging-admin.conceptservices.co/healthz", "expect": "json-ok" }]
+        }
+      ]
+    }
+  ]
+}
