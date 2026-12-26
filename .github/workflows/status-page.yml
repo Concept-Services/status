@@ -1,0 +1,84 @@
+name: status page
+
+# External status page (status.conceptservices.co). Runs on GitHub, not on our server,
+# so it keeps working when the DigitalOcean droplet is down.
+# Every 5 minutes: read-only GET checks -> history on the orphan branch `status-data`
+# (never main) -> static page -> GitHub Pages.
+# Pages deploy only runs once the repo variable STATUS_PAGES_ENABLED is 'true'
+# (set it after enabling Pages with source "GitHub Actions").
+# Note: GitHub may delay scheduled runs by several minutes under load.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: status-page
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: status
+          persist-credentials: true
+
+      - name: Fetch history branch
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin status-data >/dev/null; then
+            git fetch --depth=1 origin status-data
+            git worktree add data FETCH_HEAD
+            git -C data checkout -B status-data
+          else
+            git worktree add --detach data
+            git -C data checkout --orphan status-data
+            git -C data rm -rfq .
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check services and build page
+        run: node status/status.mjs --data data --out site
+
+      - name: Save history
+        run: |
+          set -euo pipefail
+          cd data
+          git config user.name 'status-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add history.json
+          if git diff --cached --quiet; then exit 0; fi
+          # Keep the branch to one commit so it never grows; history.json holds the 90 days.
+          git commit -qm "status: $(date -u +%Y-%m-%dT%H:%MZ)"
+          tree=$(git rev-parse HEAD^{tree})
+          squashed=$(git commit-tree "$tree" -m "status history (latest $(date -u +%Y-%m-%dT%H:%MZ))")
+          git push --force origin "$squashed:refs/heads/status-data"
+
+      - uses: actions/upload-pages-artifact@v3
+        if: vars.STATUS_PAGES_ENABLED == 'true'
+        with:
+          path: site
+
+  deploy:
+    needs: check
+    if: vars.STATUS_PAGES_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
